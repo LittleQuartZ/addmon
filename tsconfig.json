@@ -1,0 +1,3 @@
+{
+  "extends": "@addmon/config/tsconfig.base.json"
+}
