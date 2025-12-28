@@ -1,6 +1,6 @@
 import { cva } from "class-variance-authority";
 import { format } from "date-fns";
-import { Activity, Link as LinkIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle, Link as LinkIcon } from "lucide-react";
 import * as React from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,19 +19,14 @@ function formatDuration(ms: number): string {
   return `${seconds}s`;
 }
 
-function formatTimeRange(start: number, end: number): string {
-  return `${format(start, "HH:mm:ss")} - ${format(end, "HH:mm:ss")}`;
-}
-
 const alertItemVariants = cva(
   "group relative flex w-full items-center gap-3 border-b border-border p-3 transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
   {
     variants: {
       status: {
-        firing:
+        unresolved:
           "bg-destructive/5 hover:bg-destructive/10 border-l-2 border-l-destructive",
-        resolved: "border-l-2 border-l-transparent",
-        pending: "border-l-2 border-l-yellow-500/50",
+        resolved: "border-l-2 border-l-green-500/50",
       },
       invalid: {
         true: "opacity-60 grayscale bg-muted/30",
@@ -47,6 +42,7 @@ const alertItemVariants = cva(
 
 interface AlertListItemProps {
   alert: ProcessedAlert;
+  incidentName?: string;
   isSelected?: boolean;
   onToggleInvalid: (id: number, isInvalid: boolean) => void;
   onSelect: (alert: ProcessedAlert) => void;
@@ -56,12 +52,13 @@ interface AlertListItemProps {
 export const AlertListItem = React.memo(
   ({
     alert,
+    incidentName,
     isSelected,
     onToggleInvalid,
     onSelect,
     style,
   }: AlertListItemProps) => {
-    const status = alert.isFiring ? "firing" : "resolved";
+    const status = alert.isResolved ? "resolved" : "unresolved";
 
     return (
       <div
@@ -95,7 +92,7 @@ export const AlertListItem = React.memo(
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-xs font-semibold text-foreground">
-              {alert.alertName || `Unknown Alert #${alert.alertId}`}
+              {alert.alertName || `Alert #${alert.alertId}`}
             </span>
             <span className="flex shrink-0 items-center gap-1 text-[10px] font-mono text-muted-foreground">
               {alert.durationMs > 0 && (
@@ -106,34 +103,35 @@ export const AlertListItem = React.memo(
 
           <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
             <div className="flex items-center gap-2">
-              <span
-                className={cn(
-                  "uppercase tracking-wider",
-                  alert.isFiring
-                    ? "text-destructive font-bold"
-                    : "text-green-600 dark:text-green-500",
-                )}
-              >
-                {alert.newState}
-              </span>
+              {alert.isResolved ? (
+                <span className="flex items-center gap-1 text-green-600 dark:text-green-500">
+                  <CheckCircle className="size-3" />
+                  Resolved
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-destructive font-bold">
+                  <AlertTriangle className="size-3" />
+                  Unresolved
+                </span>
+              )}
               <span className="text-border">|</span>
               <span className="font-mono">
-                {formatTimeRange(alert.time, alert.timeEnd)}
+                {format(alert.alertTime, "MM/dd HH:mm:ss")}
+                {alert.resolveTime && (
+                  <> → {format(alert.resolveTime, "HH:mm:ss")}</>
+                )}
               </span>
             </div>
 
             <div className="flex items-center gap-1.5">
-              {alert.attachedIncidentId && (
+              {incidentName && (
                 <div
                   className="flex items-center gap-0.5 text-primary"
-                  title="Attached to incident"
+                  title={`Attached to: ${incidentName}`}
                 >
                   <LinkIcon className="size-3" />
-                  <span className="font-mono">{alert.attachedIncidentId}</span>
+                  <span className="max-w-24 truncate">{incidentName}</span>
                 </div>
-              )}
-              {alert.isInvalid && (
-                <Activity className="size-3 text-muted-foreground/50" />
               )}
             </div>
           </div>
@@ -148,7 +146,7 @@ export const AlertListItem = React.memo(
           </div>
         </div>
 
-        {alert.isFiring && !alert.isInvalid && (
+        {!alert.isResolved && !alert.isInvalid && (
           <div className="absolute right-0 top-0 h-full w-0.5 bg-destructive" />
         )}
       </div>

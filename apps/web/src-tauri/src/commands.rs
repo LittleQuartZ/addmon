@@ -1,19 +1,17 @@
-use crate::{calculate_kpis, AppError, GrafanaAlert, Incident, KpiMetrics, ProcessedAlert};
+use crate::{calculate_kpis, pair_alerts, AppError, GrafanaAlert, Incident, KpiMetrics, ProcessedAlert};
 use std::fs;
 
 #[tauri::command]
 pub async fn load_alerts_from_file(path: String) -> Result<Vec<ProcessedAlert>, AppError> {
     let contents = fs::read_to_string(&path)?;
     let raw_alerts: Vec<GrafanaAlert> = serde_json::from_str(&contents)?;
-    let processed: Vec<ProcessedAlert> = raw_alerts.into_iter().map(ProcessedAlert::from).collect();
-    Ok(processed)
+    Ok(pair_alerts(raw_alerts))
 }
 
 #[tauri::command]
 pub fn process_alerts_json(json_content: String) -> Result<Vec<ProcessedAlert>, AppError> {
     let raw_alerts: Vec<GrafanaAlert> = serde_json::from_str(&json_content)?;
-    let processed: Vec<ProcessedAlert> = raw_alerts.into_iter().map(ProcessedAlert::from).collect();
-    Ok(processed)
+    Ok(pair_alerts(raw_alerts))
 }
 
 #[tauri::command]

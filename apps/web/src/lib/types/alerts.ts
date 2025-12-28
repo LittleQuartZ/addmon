@@ -2,13 +2,11 @@ export interface ProcessedAlert {
   id: number;
   alertId: number;
   alertName?: string;
-  newState: string;
-  prevState: string;
-  time: number;
-  timeEnd: number;
+  alertTime: number;
+  resolveTime: number | null;
   text: string;
   durationMs: number;
-  isFiring: boolean;
+  isResolved: boolean;
   isInvalid: boolean;
   attachedIncidentId: string | null;
   values: Record<string, number>;

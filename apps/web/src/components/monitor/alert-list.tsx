@@ -1,11 +1,12 @@
 import * as React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
-import type { ProcessedAlert } from "@/lib/types/alerts";
+import type { Incident, ProcessedAlert } from "@/lib/types/alerts";
 import { AlertListItem } from "./alert-list-item";
 
 interface AlertListProps {
   alerts: ProcessedAlert[];
+  incidents: Incident[];
   onToggleInvalid: (alertId: number, isInvalid: boolean) => void;
   onSelectAlert: (alert: ProcessedAlert) => void;
   selectedAlertId?: number;
@@ -14,12 +15,21 @@ interface AlertListProps {
 
 export function AlertList({
   alerts,
+  incidents,
   onToggleInvalid,
   onSelectAlert,
   selectedAlertId,
   className,
 }: AlertListProps) {
   const parentRef = React.useRef<HTMLDivElement>(null);
+
+  const incidentMap = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const incident of incidents) {
+      map.set(incident.id, incident.title);
+    }
+    return map;
+  }, [incidents]);
 
   const getItemKey = React.useCallback(
     (index: number) => alerts[index]?.id ?? index,
@@ -54,6 +64,11 @@ export function AlertList({
             <AlertListItem
               key={virtualItem.key}
               alert={alert}
+              incidentName={
+                alert.attachedIncidentId
+                  ? incidentMap.get(alert.attachedIncidentId)
+                  : undefined
+              }
               isSelected={selectedAlertId === alert.id}
               onToggleInvalid={onToggleInvalid}
               onSelect={onSelectAlert}
