@@ -9,11 +9,11 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as MonitorRouteImport } from './routes/monitor'
+import { Route as MonitorRouteImport } from './routes/monitor_'
 import { Route as IndexRouteImport } from './routes/index'
 
 const MonitorRoute = MonitorRouteImport.update({
-  id: '/monitor',
+  id: '/monitor_',
   path: '/monitor',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -34,14 +34,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/monitor': typeof MonitorRoute
+  '/monitor_': typeof MonitorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths: '/' | '/monitor'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/monitor'
-  id: '__root__' | '/' | '/monitor'
+  id: '__root__' | '/' | '/monitor_'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -51,8 +51,8 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/monitor': {
-      id: '/monitor'
+    '/monitor_': {
+      id: '/monitor_'
       path: '/monitor'
       fullPath: '/monitor'
       preLoaderRoute: typeof MonitorRouteImport
