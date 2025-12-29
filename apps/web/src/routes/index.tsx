@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
   component: HomeComponent,
@@ -29,9 +29,6 @@ function HomeComponent() {
           <h2 className="mb-2 font-medium">API Status</h2>
         </section>
       </div>
-      <Link to="/monitor" className="text-blue-500 underline">
-        Go to Monitor Page
-      </Link>
     </div>
   );
 }

@@ -137,11 +137,9 @@ export const AlertListItem = React.memo(
           </div>
 
           <div className="truncate text-[10px] text-muted-foreground/70 font-mono">
-            {Object.entries(alert.values)
-              .map(
-                ([k, v]) =>
-                  `${k}=${Number.isFinite(v) ? v.toFixed(1) : String(v)}`,
-              )
+            {Object.entries(alert.labels)
+              .filter(([k]) => k !== "alertname")
+              .map(([k, v]) => `${k}=${v}`)
               .join(", ")}
           </div>
         </div>

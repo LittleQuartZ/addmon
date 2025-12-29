@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import type { KpiMetrics } from "@/lib/types/alerts";
+import { cn } from "@/lib/utils";
 
 interface KpiDashboardProps {
   kpis: KpiMetrics | null;
@@ -51,7 +51,7 @@ export function KpiDashboard({ kpis, isLoading = false }: KpiDashboardProps) {
   if (!kpis) {
     return (
       <Card className="rounded-none">
-        <CardContent className="pt-6 text-center text-xs text-muted-foreground">
+        <CardContent className="py-6 text-center text-xs text-muted-foreground">
           No KPI data available
         </CardContent>
       </Card>

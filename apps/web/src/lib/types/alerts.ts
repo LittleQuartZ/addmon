@@ -10,6 +10,7 @@ export interface ProcessedAlert {
   isInvalid: boolean;
   attachedIncidentId: string | null;
   values: Record<string, number>;
+  labels: Record<string, string>;
 }
 
 export interface Incident {
