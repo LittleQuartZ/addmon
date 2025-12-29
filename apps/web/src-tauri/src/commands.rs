@@ -1,3 +1,5 @@
+#![cfg(feature = "desktop")]
+
 use crate::{calculate_kpis, pair_alerts, AppError, GrafanaAlert, Incident, KpiMetrics, ProcessedAlert};
 use std::fs;
 

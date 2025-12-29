@@ -1,3 +1,5 @@
+mod api;
+#[cfg(feature = "desktop")]
 mod commands;
 
 use serde::{Deserialize, Serialize};
@@ -49,7 +51,6 @@ pub struct AlertData {
     pub values: HashMap<String, f64>,
 }
 
-/// Deserialize metric values that may contain "+Inf", "-Inf", "NaN" as strings
 fn deserialize_metric_values<'de, D>(deserializer: D) -> Result<HashMap<String, f64>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -280,9 +281,15 @@ fn format_duration(ms: u64) -> String {
     }
 }
 
+pub use api::create_router;
+
+#[cfg(feature = "desktop")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let router = create_router();
+
     tauri::Builder::default()
+        .plugin(tauri_plugin_axum::init(router))
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {

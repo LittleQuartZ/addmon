@@ -1,8 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
-import { readTextFile } from "@tauri-apps/plugin-fs";
-import { FileUp, Filter, Search } from "lucide-react";
+import { ArrowDownWideNarrow, FileUp, Filter, Search } from "lucide-react";
 import * as React from "react";
 
 import { AlertList } from "@/components/monitor/alert-list";
@@ -19,9 +16,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { calculateKpis, processAlerts } from "@/lib/api/client";
 import type { Incident, KpiMetrics, ProcessedAlert } from "@/lib/types/alerts";
 
 type StatusFilter = "all" | "resolved" | "unresolved";
+type SortBy = "alertTime" | "duration";
 
 export const Route = createFileRoute("/")({
   component: MonitorPage,
@@ -37,9 +36,10 @@ function MonitorPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
+  const [sortBy, setSortBy] = React.useState<SortBy>("alertTime");
 
   const filteredAlerts = React.useMemo(() => {
-    return alerts.filter((alert) => {
+    const filtered = alerts.filter((alert) => {
       if (statusFilter === "resolved" && !alert.isResolved) return false;
       if (statusFilter === "unresolved" && alert.isResolved) return false;
 
@@ -54,7 +54,14 @@ function MonitorPage() {
 
       return false;
     });
-  }, [alerts, searchQuery, statusFilter]);
+
+    return filtered.sort((a, b) => {
+      if (sortBy === "duration") {
+        return b.durationMs - a.durationMs;
+      }
+      return b.alertTime - a.alertTime;
+    });
+  }, [alerts, searchQuery, statusFilter, sortBy]);
 
   const selectAllState = React.useMemo(() => {
     if (filteredAlerts.length === 0) return "none" as const;
@@ -67,10 +74,7 @@ function MonitorPage() {
   const recalculateKpis = React.useCallback(
     async (currentAlerts: ProcessedAlert[], currentIncidents: Incident[]) => {
       try {
-        const newKpis = await invoke<KpiMetrics>("calculate_kpis_command", {
-          alerts: currentAlerts,
-          incidents: currentIncidents,
-        });
+        const newKpis = await calculateKpis(currentAlerts, currentIncidents);
         setKpis(newKpis);
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
@@ -79,35 +83,65 @@ function MonitorPage() {
     [],
   );
 
+  const isTauri = "__TAURI_INTERNALS__" in window;
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
   const handleLoadFile = async () => {
+    if (isTauri) {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const { open } = await import("@tauri-apps/plugin-dialog");
+        const { readTextFile } = await import("@tauri-apps/plugin-fs");
+
+        const filePath = await open({
+          multiple: false,
+          filters: [{ name: "JSON", extensions: ["json"] }],
+        });
+
+        if (!filePath) {
+          setIsLoading(false);
+          return;
+        }
+
+        const content = await readTextFile(filePath);
+        const newAlerts = await processAlerts(content);
+
+        setAlerts(newAlerts);
+        setSelectedAlert(null);
+        await recalculateKpis(newAlerts, incidents);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setIsLoading(false);
+      }
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleFileInputChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
     try {
       setIsLoading(true);
       setError(null);
 
-      const filePath = await open({
-        multiple: false,
-        filters: [{ name: "JSON", extensions: ["json"] }],
-      });
+      const content = await file.text();
+      const newAlerts = await processAlerts(content);
 
-      if (!filePath) {
-        setIsLoading(false);
-        return;
-      }
-
-      const content = await readTextFile(filePath);
-
-      const processedAlerts = await invoke<ProcessedAlert[]>(
-        "process_alerts_json",
-        { jsonContent: content },
-      );
-
-      setAlerts(processedAlerts);
+      setAlerts(newAlerts);
       setSelectedAlert(null);
-      await recalculateKpis(processedAlerts, incidents);
+      await recalculateKpis(newAlerts, incidents);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setIsLoading(false);
+      e.target.value = "";
     }
   };
 
@@ -184,15 +218,15 @@ function MonitorPage() {
     );
     const updatedIncidents = incidentId
       ? incidents.map((i) =>
-        i.id === incidentId
-          ? {
-            ...i,
-            attachedAlertIds: i.attachedAlertIds.filter(
-              (aid) => aid !== alertId,
-            ),
-          }
-          : i,
-      )
+          i.id === incidentId
+            ? {
+                ...i,
+                attachedAlertIds: i.attachedAlertIds.filter(
+                  (aid) => aid !== alertId,
+                ),
+              }
+            : i,
+        )
       : incidents;
 
     setAlerts(updatedAlerts);
@@ -208,6 +242,13 @@ function MonitorPage() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        onChange={handleFileInputChange}
+        className="hidden"
+      />
       <header className="flex shrink-0 items-center justify-between border-b px-4 py-3">
         <h1 className="text-sm font-semibold">Alert Monitor</h1>
         <Button onClick={handleLoadFile} disabled={isLoading} size="sm">
@@ -268,6 +309,31 @@ function MonitorPage() {
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="unresolved">
                     Unresolved
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="ghost" size="sm" className="h-7 gap-1 px-2">
+                    <ArrowDownWideNarrow className="size-3" />
+                    <span className="text-xs">
+                      {sortBy === "alertTime" ? "Newest" : "Longest"}
+                    </span>
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="start">
+                <DropdownMenuRadioGroup
+                  value={sortBy}
+                  onValueChange={(v) => setSortBy(v as SortBy)}
+                >
+                  <DropdownMenuRadioItem value="alertTime">
+                    Newest First
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="duration">
+                    Longest Duration
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
