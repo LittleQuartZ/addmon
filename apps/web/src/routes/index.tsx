@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDownWideNarrow, FileUp, Filter, Search } from "lucide-react";
 import * as React from "react";
 
+import { ModeToggle } from "@/components/mode-toggle";
 import { AlertList } from "@/components/monitor/alert-list";
 import { IncidentManager } from "@/components/monitor/incident-manager";
 import { KpiDashboard } from "@/components/monitor/kpi-dashboard";
@@ -218,15 +219,15 @@ function MonitorPage() {
     );
     const updatedIncidents = incidentId
       ? incidents.map((i) =>
-          i.id === incidentId
-            ? {
-                ...i,
-                attachedAlertIds: i.attachedAlertIds.filter(
-                  (aid) => aid !== alertId,
-                ),
-              }
-            : i,
-        )
+        i.id === incidentId
+          ? {
+            ...i,
+            attachedAlertIds: i.attachedAlertIds.filter(
+              (aid) => aid !== alertId,
+            ),
+          }
+          : i,
+      )
       : incidents;
 
     setAlerts(updatedAlerts);
@@ -249,9 +250,10 @@ function MonitorPage() {
         onChange={handleFileInputChange}
         className="hidden"
       />
-      <header className="flex shrink-0 items-center justify-between border-b px-4 py-3">
-        <h1 className="text-sm font-semibold">Alert Monitor</h1>
-        <Button onClick={handleLoadFile} disabled={isLoading} size="sm">
+      <header className="flex shrink-0 items-center border-b px-4 py-3">
+        <h1 className="text-sm font-semibold mr-auto">Alert Monitor</h1>
+        <ModeToggle />
+        <Button className="ml-2" onClick={handleLoadFile} disabled={isLoading}>
           <FileUp className="mr-2 size-4" />
           {isLoading ? "Loading..." : "Load Alerts JSON"}
         </Button>

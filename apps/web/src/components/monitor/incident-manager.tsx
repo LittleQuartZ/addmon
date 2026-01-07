@@ -1,9 +1,7 @@
-import * as React from "react";
 import { format } from "date-fns";
-import { Plus, Link, Link2Off } from "lucide-react";
+import { Link, Link2Off, Plus } from "lucide-react";
+import * as React from "react";
 
-import { cn } from "@/lib/utils";
-import type { Incident, ProcessedAlert } from "@/lib/types/alerts";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,6 +13,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { Incident, ProcessedAlert } from "@/lib/types/alerts";
+import { cn } from "@/lib/utils";
 
 interface IncidentManagerProps {
   incidents: Incident[];
@@ -137,7 +137,7 @@ export function IncidentManager({
                     className={cn(
                       "relative transition-colors",
                       isCurrentAlertAttached &&
-                        "border-primary/50 bg-primary/5",
+                      "border-primary/50 bg-primary/5",
                     )}
                   >
                     <CardHeader className="pb-2">
@@ -166,7 +166,7 @@ export function IncidentManager({
                             className={cn(
                               "shrink-0",
                               isCurrentAlertAttached &&
-                                "bg-destructive/10 text-destructive hover:bg-destructive/20",
+                              "bg-destructive/10 text-destructive hover:bg-destructive/20",
                             )}
                           >
                             {isCurrentAlertAttached ? (
@@ -199,7 +199,7 @@ export function IncidentManager({
                         </div>
                       </div>
                     </CardContent>
-                    <CardFooter className="pt-0 pb-3 text-[10px] text-muted-foreground">
+                    <CardFooter className="pt-3 pb-3 text-[10px] text-muted-foreground">
                       <div className="flex items-center gap-1.5 w-full">
                         <div
                           className={cn(

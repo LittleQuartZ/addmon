@@ -33,6 +33,19 @@ export interface KpiMetrics {
   invalidAlerts: number;
 }
 
+export const KPI_THRESHOLDS = {
+  alertCoverageRatio: 99,
+  falsePositiveRate: 20,
+  uptimeRatio: 99.9,
+} as const;
+
+export interface EffectivenessVerdict {
+  isEffective: boolean;
+  alertCoveragePassed: boolean;
+  falsePositivePassed: boolean;
+  uptimePassed: boolean;
+}
+
 export interface MonitorState {
   alerts: ProcessedAlert[];
   incidents: Incident[];
